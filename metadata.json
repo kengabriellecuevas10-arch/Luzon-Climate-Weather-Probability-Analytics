@@ -1,0 +1,6 @@
+{
+  "name": "Luzon Climate & Weather Probability Analytics",
+  "description": "Climatological normals, ENSO seasonal outlook, and probabilistic weather risk calculators for Luzon provinces and Batangas localities based on PAGASA-DOST models.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

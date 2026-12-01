@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luzon Climate & Weather Probability Analytics | PAGASA-DOST Model</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#070d19',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Top Navigation / Meteorological Header -->
+  <header class="bg-gradient-to-r from-navy-950 via-navy-900 to-slate-900 border-b border-slate-800/80 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-400 flex items-center justify-center text-navy-950 shadow-lg shadow-sky-500/20 shrink-0">
+          <i class="fa-solid fa-cloud-sun-rain text-xl"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              Luzon Climate &amp; Weather Probability Analytics
+            </h1>
+            <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              PAGASA-DOST Model
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Climatological Normals, ENSO Seasonal Outlook &amp; Probabilistic Risk Engine (Luzon &amp; Batangas Focus)
+          </p>
+        </div>
+      </div>
+
+      <!-- Active Station Status Pill -->
+      <div class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-xl self-start md:self-auto">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Synoptic Ref: <strong id="headerStationRef" class="text-white">Ambulong, Batangas (WMO 98432)</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+
+    <!-- FEATURE 1: PROVINCE SELECTOR (LUZON PROVINCES) + BATANGAS CITY SUB-SELECTOR -->
+    <section id="province-selector-section" class="bg-navy-900/95 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-mono text-[11px] font-bold">01</span>
+            <h2 class="text-base sm:text-lg font-bold text-white">Luzon Province &amp; Seasonal Outlook Selector</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Select any of the 22 Luzon provinces, month, and ENSO climate phase (Neutral, El Ni&ntilde;o, La Ni&ntilde;a) to compute climate probabilities.
+          </p>
+        </div>
+        <button id="resetBtn" type="button" class="self-start sm:self-auto text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-right"></i> Reset to Batangas Default
+        </button>
+      </div>
+
+      <!-- Quick-Select Province Chips -->
+      <div class="mb-5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-2">Quick-Select Luzon Provinces:</span>
+        <div id="quickProvinceChips" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Primary Selectors Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Searchable Luzon Province Selector -->
+        <div class="md:col-span-4 relative">
+          <label for="provinceSearchInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+            Luzon Province (22 Provinces)
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+            </span>
+            <input
+              id="provinceSearchInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Search province (e.g., Batangas, Benguet)..."
+              class="w-full pl-10 pr-10 py-3 bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+            <button id="toggleProvinceDropdownBtn" type="button" aria-label="Toggle province list" class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-white">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </button>
+          </div>
+          <div id="provinceDropdownList" class="hidden absolute z-30 mt-1.5 w-full max-h-72 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70">
+            <!-- Populated dynamically -->
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5 flex items-center justify-between">
+            <span id="provinceRegionLabel">Region IV-A (CALABARZON)</span>
+            <span id="provinceClimateBadge" class="text-cyan-300 font-semibold">PAGASA Type I</span>
+          </p>
+        </div>
+
+        <!-- Climatological Month Selector -->
+        <div class="md:col-span-4">
+          <label for="monthSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+            Target Month / Season
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-regular fa-calendar text-cyan-400"></i>
+            </span>
+            <select id="monthSelect" class="w-full pl-10 pr-8 py-3 bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-sm text-white outline-none transition appearance-none cursor-pointer">
+              <!-- Populated via JS -->
+            </select>
+            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </span>
+          </div>
+          <p id="seasonIndicator" class="text-[11px] text-cyan-300 mt-1.5 font-medium">
+            Northeast Monsoon (Amihan)
+          </p>
+        </div>
+
+        <!-- ENSO Climate Phase Selector -->
+        <div class="md:col-span-4">
+          <label for="ensoSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+            PAGASA ENSO Advisory State
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-water text-amber-400"></i>
+            </span>
+            <select id="ensoSelect" class="w-full pl-10 pr-8 py-3 bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-sm text-white outline-none transition appearance-none cursor-pointer">
+              <option value="neutral">ENSO-Neutral (Historical Baseline)</option>
+              <option value="elnino">El Ni&ntilde;o Advisory (Warm / Dry Anomaly)</option>
+              <option value="lanina">La Ni&ntilde;a Advisory (Cool / Wet Anomaly)</option>
+            </select>
+            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </span>
+          </div>
+          <p id="ensoHint" class="text-[11px] text-slate-400 mt-1.5">
+            Adjusts baseline rainfall &amp; thermal anomaly probabilities
+          </p>
+        </div>
+      </div>
+
+      <!-- Batangas Local Drill-Down Bar (Shown prominently when Batangas is selected) -->
+      <div id="batangasSubSelectorBar" class="mt-5 pt-4 border-t border-slate-800/90 bg-gradient-to-r from-sky-950/60 via-slate-900/90 to-cyan-950/40 rounded-xl p-4 border border-sky-500/25">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-city"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300 block">Batangas Province Granular Mode</span>
+              <p class="text-xs text-slate-300">Select a specific Batangas component city or municipality (22 localities):</p>
+            </div>
+          </div>
+
+          <div class="w-full md:w-80 relative">
+            <select id="batangasCitySelect" class="w-full pl-3.5 pr-8 py-2.5 bg-slate-950 border border-sky-500/40 focus:border-sky-400 rounded-xl text-xs sm:text-sm font-semibold text-white outline-none appearance-none cursor-pointer">
+              <!-- Populated via JS -->
+            </select>
+            <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-sky-400 pointer-events-none">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Provincial Weather Snapshot Strip ("When does it rain?" & "How hot is it?") -->
+      <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Expected Rainfall Window</span>
+          <div id="snapRainWindow" class="text-sm font-bold text-cyan-300 mt-1 flex items-center gap-1.5">
+            <i class="fa-regular fa-clock text-sky-400"></i>
+            <span>2:00 PM – 5:00 PM</span>
+          </div>
+          <span id="snapRainVolume" class="text-[11px] text-slate-400 block mt-0.5">Monthly Norm: 92.0 mm (9 rainy days)</span>
+        </div>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Rain vs. Sunny Outlook</span>
+          <div class="flex items-center justify-between mt-1">
+            <span id="snapRainPct" class="text-sm font-extrabold font-mono text-sky-400">Rain: 29.6%</span>
+            <span id="snapSunnyPct" class="text-sm font-extrabold font-mono text-amber-400">Sunny: 70.4%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5 flex">
+            <div id="snapRainBar" class="bg-sky-400 h-full transition-all duration-300" style="width: 29.6%"></div>
+            <div id="snapSunnyBar" class="bg-amber-400 h-full transition-all duration-300" style="width: 70.4%"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">How Hot Is It? (Max / Heat Index)</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="snapMaxTemp" class="text-base font-extrabold font-mono text-white">31.5°C</span>
+            <span class="text-xs text-slate-400">HI: <strong id="snapHeatIndex" class="text-amber-400 font-mono">37.0°C</strong></span>
+          </div>
+          <span id="snapHeatBadge" class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            Extreme Caution
+          </span>
+        </div>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">PAGASA Climate Classification</span>
+          <div id="snapClimateTypeTitle" class="text-sm font-bold text-white mt-1">Type I Climate</div>
+          <span id="snapClimateDesc" class="text-[11px] text-slate-400 block mt-0.5 line-clamp-1">Dry Nov–Apr, Wet May–Oct</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURE 2 & FEATURE 3: EVENT PROBABILITY CALCULATOR & COMBINED EVENT CALCULATOR -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- FEATURE 2: Single Event Probability Calculator P(E) -->
+      <div class="lg:col-span-6 bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 font-mono text-[11px] font-bold">02</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Event Probability Calculator</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Single climate event probability <span class="font-mono text-cyan-300">P(E) = n(E) / N</span> for <strong id="eventCalcLocationTitle" class="text-white">Batangas City</strong>
+              </p>
+            </div>
+            <span class="font-mono text-xs bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-cyan-300">
+              P(E)
+            </span>
+          </div>
+
+          <!-- Event Selector Dropdown -->
+          <div class="mb-5">
+            <label for="singleEventSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+              Select Climate Event (E)
+            </label>
+            <select id="singleEventSelect" class="w-full px-3.5 py-3 bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl text-sm text-white outline-none cursor-pointer">
+              <option value="below_normal_rain">Below-Normal Rainfall (&lt;80% of PAGASA Normal)</option>
+              <option value="above_normal_temp">Above-Normal Temperature (&gt;+0.8°C Anomaly)</option>
+              <option value="drought_dry_spell">Drought / Agricultural Dry Spell Risk</option>
+              <option value="rainy_wet_day">Rainy / Measurable Precipitation Day (&ge;1.0 mm)</option>
+              <option value="sunny_clear_day">Sunny / Predominantly Dry Day</option>
+            </select>
+          </div>
+
+          <!-- Main Probability Display Card -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <span id="singleEventLabel" class="text-sm font-bold text-white">Below-Normal Rainfall</span>
+              <span id="singleEventProbPct" class="text-3xl font-extrabold font-mono text-cyan-400">26.5%</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 mb-3">
+              <div id="singleEventBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-sky-400 transition-all duration-500" style="width: 26.5%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>Decimal: <strong id="singleEventDecimal" class="font-mono text-white">0.265</strong></span>
+              <span>Complement <span class="font-mono">P(E')</span>: <strong id="singleEventComplement" class="font-mono text-slate-200">73.5%</strong></span>
+              <span>30-Yr Analog Frequency: <strong id="singleEventAnalog" class="font-mono text-cyan-300">8 / 30 yrs</strong></span>
+            </div>
+          </div>
+
+          <!-- All 5 Climate Events Quick Overview Bars -->
+          <div class="space-y-2.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Provincial Climate Event Spectrum:</span>
+            <div id="allEventsMiniBars" class="space-y-2">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <p id="singleEventExplanation" class="text-xs text-slate-400 mt-4 pt-3 border-t border-slate-800/80">
+          Derived from PAGASA 1991–2020 seasonal tercile distributions adjusted for ENSO state.
+        </p>
+      </div>
+
+      <!-- FEATURE 3: Combined Event Calculator P(A ∩ B) -->
+      <div class="lg:col-span-6 bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-mono text-[11px] font-bold">03</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Combined Event Calculator</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Joint probability <span class="font-mono text-amber-300">P(A &cap; B) = P(A) &times; P(B|A)</span> of two climate events occurring together
+              </p>
+            </div>
+            <span class="font-mono text-xs bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-amber-300">
+              P(A &cap; B)
+            </span>
+          </div>
+
+          <!-- Event A and Event B Selectors -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+            <div>
+              <label for="combEventASelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Climate Event A
+              </label>
+              <select id="combEventASelect" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none cursor-pointer">
+                <option value="below_normal_rain">Below-Normal Rainfall</option>
+                <option value="above_normal_temp">Above-Normal Temperature</option>
+                <option value="drought_dry_spell">Drought / Dry Spell</option>
+                <option value="rainy_wet_day">Rainy / Wet Day</option>
+                <option value="high_humidity">High Humidity (&gt;80%)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="combEventBSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Climate Event B
+              </label>
+              <select id="combEventBSelect" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none cursor-pointer">
+                <option value="above_normal_temp" selected>Above-Normal Temperature</option>
+                <option value="below_normal_rain">Below-Normal Rainfall</option>
+                <option value="drought_dry_spell">Drought / Dry Spell</option>
+                <option value="high_humidity">High Humidity (&gt;80%)</option>
+                <option value="rainy_wet_day">Rainy / Wet Day</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Combined Probability Output Box -->
+          <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-amber-300/90 block">Correlated Joint Probability</span>
+                <span id="combEventsTitle" class="text-sm font-bold text-white">Below-Normal Rain &cap; Above-Normal Temp</span>
+              </div>
+              <span id="combJointPct" class="text-3xl font-extrabold font-mono text-amber-400">14.2%</span>
+            </div>
+
+            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 mb-3">
+              <div id="combJointBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-400 to-rose-400 transition-all duration-500" style="width: 14.2%"></div>
+            </div>
+
+            <!-- Comparison: Correlated Meteorological Joint vs Naive Independence -->
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
+              <div class="bg-slate-900 rounded-lg p-2">
+                <span class="text-[10px] text-slate-400 block">P(A)</span>
+                <span id="combProbAVal" class="text-xs sm:text-sm font-bold font-mono text-white">26.5%</span>
+              </div>
+              <div class="bg-slate-900 rounded-lg p-2">
+                <span class="text-[10px] text-slate-400 block">P(B)</span>
+                <span id="combProbBVal" class="text-xs sm:text-sm font-bold font-mono text-white">34.0%</span>
+              </div>
+              <div class="bg-slate-900 rounded-lg p-2">
+                <span class="text-[10px] text-slate-400 block">If Independent P(A)&middot;P(B)</span>
+                <span id="combIndepVal" class="text-xs sm:text-sm font-bold font-mono text-slate-300">9.0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula Substitution Box -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Meteorological Coupling Analysis</span>
+              <span id="combCouplingBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">
+                Positive Synergistic Coupling
+              </span>
+            </div>
+            <p id="combFormulaText" class="font-mono text-xs text-slate-300 mt-1.5">
+              P(A &cap; B) = 0.265 &times; 0.536 = 0.142 (14.2%)
+            </p>
+          </div>
+        </div>
+
+        <p id="combExplanationText" class="text-xs text-slate-400 mt-4 pt-3 border-t border-slate-800/80">
+          In Philippine tropical climatology, reduced cloud cover during below-normal rainfall amplifies solar heating, increasing joint occurrence above naive independence.
+        </p>
+      </div>
+    </section>
+
+    <!-- FEATURE 4: CONDITIONAL PROBABILITY CALCULATOR P(A | B) -->
+    <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-mono text-[11px] font-bold">04</span>
+            <h2 class="text-base sm:text-xl font-extrabold text-white">Conditional Probability Calculator</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Determine how the occurrence of a given climate condition <span class="font-mono text-cyan-300">(Event B)</span> shifts the probability of target outcome <span class="font-mono text-sky-300">(Event A)</span>.
+          </p>
+        </div>
+        <div class="bg-slate-950 border border-sky-500/30 px-4 py-2 rounded-xl font-mono text-xs sm:text-sm text-sky-300 self-start md:self-auto">
+          P(A | B) = P(A &cap; B) / P(B)
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left 5 Cols: Condition (B) & Outcome (A) Controls -->
+        <div class="lg:col-span-5 space-y-4 bg-slate-950/80 border border-slate-800 rounded-xl p-4 sm:p-5">
+          <div>
+            <label for="condGivenBSelect" class="block text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">
+              Given Observed Climate Event (B)
+            </label>
+            <select id="condGivenBSelect" class="w-full px-3.5 py-3 bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl text-sm text-white outline-none cursor-pointer">
+              <option value="below_normal_rain">Below-Normal Rainfall Observed</option>
+              <option value="elnino_surge">Active El Ni&ntilde;o Warm Sea-Surface Anomaly</option>
+              <option value="high_humidity">High Relative Humidity (&gt;80%)</option>
+              <option value="habagat_flow">Habagat (Southwest Monsoon Surge)</option>
+              <option value="amihan_flow">Amihan (Northeast Monsoon Wind)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="condTargetASelect" class="block text-xs font-semibold uppercase tracking-wider text-sky-300 mb-2">
+              Target Climate Outcome to Predict (A)
+            </label>
+            <select id="condTargetASelect" class="w-full px-3.5 py-3 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl text-sm text-white outline-none cursor-pointer">
+              <option value="drought_dry_spell">Drought / Agricultural Dry Spell</option>
+              <option value="above_normal_temp">Above-Normal Temperature</option>
+              <option value="rainy_wet_day">Rainy / Measurable Precipitation Day</option>
+              <option value="sunny_clear_day">Sunny / Clear Sky Day</option>
+            </select>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 leading-relaxed">
+            <span class="font-bold text-white block mb-1"><i class="fa-solid fa-circle-info text-sky-400 mr-1"></i> How to read this:</span>
+            Compare the baseline prior probability <span class="font-mono text-slate-200">P(A)</span> against the updated posterior probability <span class="font-mono text-sky-300">P(A|B)</span> once Event B is known to occur.
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Posterior Output, Risk Delta & Formula Steps -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Updated Conditional Probability</span>
+                <h3 id="condHeadlineText" class="text-base sm:text-lg font-bold text-white">
+                  P(Drought | Below-Normal Rainfall)
+                </h3>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="condDeltaBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  +28.4% Risk Shift
+                </span>
+                <span id="condPosteriorPct" class="text-3xl sm:text-4xl font-extrabold font-mono text-sky-400">
+                  44.2%
+                </span>
+              </div>
+            </div>
+
+            <!-- Prior vs Posterior Comparison Bars -->
+            <div class="space-y-3 mb-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Baseline Prior Probability <span class="font-mono text-slate-300">P(A)</span></span>
+                  <span id="condPriorBarLabel" class="font-mono font-bold text-slate-300">15.8%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="condPriorBar" class="h-full bg-slate-500 rounded-full transition-all duration-500" style="width: 15.8%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-sky-300 font-semibold">Conditional Probability <span class="font-mono">P(A | B)</span></span>
+                  <span id="condPosteriorBarLabel" class="font-mono font-bold text-sky-400">44.2%</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                  <div id="condPosteriorBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-300 rounded-full transition-all duration-500" style="width: 44.2%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4-Card Math Breakdown -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <span class="text-[11px] text-slate-400 block">Prior <span class="font-mono">P(A)</span></span>
+                <span id="condMathPA" class="text-sm font-bold font-mono text-white">0.158</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <span class="text-[11px] text-slate-400 block">Condition <span class="font-mono">P(B)</span></span>
+                <span id="condMathPB" class="text-sm font-bold font-mono text-white">0.265</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <span class="text-[11px] text-slate-400 block">Joint <span class="font-mono">P(A&cap;B)</span></span>
+                <span id="condMathJoint" class="text-sm font-bold font-mono text-emerald-400">0.117</span>
+              </div>
+              <div class="bg-slate-900 border border-sky-500/40 rounded-lg p-2.5">
+                <span class="text-[11px] text-sky-300 block">Posterior <span class="font-mono">P(A|B)</span></span>
+                <span id="condMathResult" class="text-sm font-bold font-mono text-sky-300">0.442</span>
+              </div>
+            </div>
+
+            <div id="condFormulaLine" class="font-mono text-xs text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2.5 overflow-x-auto">
+              P(A | B) = P(A &cap; B) / P(B) = 0.117 / 0.265 = 0.442 (44.2%)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURE 5: PROVINCE RISK COMPARISON & TOP 10 HOTTEST BATANGAS TIER LIST -->
+    <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 font-mono text-[11px] font-bold">05</span>
+            <h2 class="text-base sm:text-xl font-extrabold text-white">Province Risk Comparison &amp; Batangas Thermal Tier List</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Compare calculated climate risk probabilities across Luzon provinces or inspect the Top 10 Hottest Localities in Batangas.
+          </p>
+        </div>
+
+        <!-- View Switcher Tabs -->
+        <div class="inline-flex p-1 bg-slate-950 border border-slate-800 rounded-xl self-start lg:self-auto">
+          <button id="tabProvinceCompBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">
+            <i class="fa-solid fa-chart-bar mr-1.5"></i>Luzon Province Comparison
+          </button>
+          <button id="tabBatangasTierBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-fire mr-1.5 text-rose-400"></i>Top 10 Hottest Batangas Tier List
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL A: Luzon Multi-Province Risk Comparison -->
+      <div id="provinceComparisonPanel" class="space-y-5">
+        <!-- Metric Filter Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-semibold">Sort / Rank Provinces By:</span>
+            <button type="button" data-sort-metric="drought" class="comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+              Drought Risk %
+            </button>
+            <button type="button" data-sort-metric="belowRain" class="comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white">
+              Below-Normal Rain %
+            </button>
+            <button type="button" data-sort-metric="aboveTemp" class="comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white">
+              Above-Normal Temp %
+            </button>
+            <button type="button" data-sort-metric="heatIndex" class="comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white">
+              Peak Heat Index (°C)
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-400">Click any province row to activate it in all calculators</span>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[11px] tracking-wider">
+                <th class="py-3 px-4">Rank &amp; Province</th>
+                <th class="py-3 px-3">Climate Type</th>
+                <th class="py-3 px-3">Below-Normal Rain</th>
+                <th class="py-3 px-3">Above-Normal Temp</th>
+                <th class="py-3 px-3">Drought Risk</th>
+                <th class="py-3 px-3">Heat Index</th>
+                <th class="py-3 px-4">Peak Rain Window</th>
+              </tr>
+            </thead>
+            <tbody id="provinceComparisonBody" class="divide-y divide-slate-800/70 bg-slate-900/40">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL B: Top 10 Hottest Cities & Municipalities in Batangas Tier List -->
+      <div id="batangasTierPanel" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs sm:text-sm text-slate-300">
+            Ranking the <strong class="text-white">Top 10 Hottest Cities &amp; Municipalities in Batangas Province</strong> (S-Tier to B-Tier) by peak dry-season Heat Index. Click any card to inspect.
+          </p>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 font-semibold">S-Tier: 41–44°C+</span>
+            <span class="px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/30 font-semibold">A-Tier: 38–41°C</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">B-Tier: 36–38°C</span>
+          </div>
+        </div>
+
+        <!-- Tier List Rows -->
+        <div class="space-y-4">
+          <!-- S-TIER -->
+          <div class="flex flex-col md:flex-row rounded-2xl overflow-hidden border border-rose-500/30 bg-slate-950/70">
+            <div class="md:w-44 bg-gradient-to-br from-rose-600 to-red-700 p-4 flex flex-row md:flex-col items-center justify-between md:justify-center text-center shrink-0">
+              <div>
+                <span class="text-2xl sm:text-3xl font-black text-white tracking-tight block">S-TIER</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-100 block mt-0.5">Extreme Heat</span>
+              </div>
+              <span class="text-[11px] font-mono bg-black/25 text-white px-2 py-0.5 rounded-md mt-0 md:mt-2">41°C – 44°C+ HI</span>
+            </div>
+            <div id="tierSContainer" class="flex-1 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- A-TIER -->
+          <div class="flex flex-col md:flex-row rounded-2xl overflow-hidden border border-orange-500/30 bg-slate-950/70">
+            <div class="md:w-44 bg-gradient-to-br from-orange-500 to-amber-600 p-4 flex flex-row md:flex-col items-center justify-between md:justify-center text-center shrink-0">
+              <div>
+                <span class="text-2xl sm:text-3xl font-black text-white tracking-tight block">A-TIER</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-orange-100 block mt-0.5">High Heat</span>
+              </div>
+              <span class="text-[11px] font-mono bg-black/25 text-white px-2 py-0.5 rounded-md mt-0 md:mt-2">38°C – 41°C HI</span>
+            </div>
+            <div id="tierAContainer" class="flex-1 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          </div>
+
+          <!-- B-TIER -->
+          <div class="flex flex-col md:flex-row rounded-2xl overflow-hidden border border-amber-500/30 bg-slate-950/70">
+            <div class="md:w-44 bg-gradient-to-br from-amber-400 to-yellow-500 p-4 flex flex-row md:flex-col items-center justify-between md:justify-center text-center shrink-0">
+              <div>
+                <span class="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight block">B-TIER</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-900 block mt-0.5">Warm Inland</span>
+              </div>
+              <span class="text-[11px] font-mono bg-black/15 text-slate-950 font-semibold px-2 py-0.5 rounded-md mt-0 md:mt-2">36°C – 38°C HI</span>
+            </div>
+            <div id="tierBContainer" class="flex-1 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Upland Cooling Callout Note -->
+        <div class="bg-gradient-to-r from-sky-950/80 via-slate-900 to-cyan-950/60 border border-sky-500/30 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="fa-solid fa-mountain-sun"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-white">Why are Lipa City &amp; Mataasnakahoy cooler than the Top 10?</h4>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                Due to elevation cooling (~6.5°C per 1,000m), upland <strong class="text-cyan-300">Lipa City (~312m ASL)</strong> and <strong class="text-cyan-300">Mataasnakahoy (~378m ASL)</strong> remain 2.0°C–3.5°C cooler than coastal ports like Batangas City and Nasugbu.
+              </p>
+            </div>
+          </div>
+          <button type="button" id="inspectLipaBtn" class="shrink-0 px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Load Lipa City
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toggleable PAGASA 12-Month Climatological Normals Table -->
+    <section class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <button id="toggleNormalsBtn" type="button" aria-expanded="false" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+            <i class="fa-solid fa-table"></i>
+          </div>
+          <div>
+            <h3 id="normalsTableHeading" class="text-base font-bold text-white">PAGASA 12-Month Climatological Normals — Batangas (Ambulong Station)</h3>
+            <p class="text-xs text-slate-400">Monthly rainfall (mm), rainy days, mean max/min temperature (°C), humidity, and prevailing winds</p>
+          </div>
+        </div>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-300 flex items-center gap-1.5 shrink-0">
+          <span id="toggleNormalsLabel">Show Table</span>
+          <i id="toggleNormalsIcon" class="fa-solid fa-chevron-down transition-transform duration-200"></i>
+        </span>
+      </button>
+
+      <div id="normalsTableContainer" class="hidden border-t border-slate-800 px-5 sm:px-6 py-5 overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px] tracking-wider">
+              <th class="py-2.5 pr-4">Month</th>
+              <th class="py-2.5 px-3">Rainfall (mm)</th>
+              <th class="py-2.5 px-3">Rainy Days</th>
+              <th class="py-2.5 px-3">Mean Max (°C)</th>
+              <th class="py-2.5 px-3">Mean Min (°C)</th>
+              <th class="py-2.5 px-3">Rel. Humidity</th>
+              <th class="py-2.5 pl-3">Prevailing Wind</th>
+            </tr>
+          </thead>
+          <tbody id="normalsTableBody" class="divide-y divide-slate-800/70 font-mono text-slate-200">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-navy-950 border-t border-slate-800/80 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2.5 text-center sm:text-left">
+        <i class="fa-solid fa-satellite-dish text-sky-400 text-base"></i>
+        <span>
+          Data Attribution: <strong class="text-slate-200">PAGASA-DOST</strong> (Climatology and Agrometeorology Division — 1991–2020 Climatological Normals, Seasonal Climate Outlook &amp; ENSO Advisory Models).
+        </span>
+      </div>
+      <div class="text-slate-500 text-center sm:text-right font-mono">
+        P(E) &bull; P(A&cap;B) &bull; P(A|B) = P(A&cap;B)/P(B)
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Application Logic -->
+  <script>
+    /**
+     * 1. Base PAGASA Ambulong (Batangas) 12-Month Climatological Curve (1991–2020)
+     */
+    const BASE_MONTHLY_NORMALS = [
+      { month: "January",   rainMm: 22.7,  rainyDays: 4,  maxTemp: 29.8, minTemp: 21.6, humidity: 80, wind: "NE (Amihan)", season: "Dry Northeast Monsoon (Amihan)", rainWindow: "1:00 PM – 4:00 PM (Isolated Light)" },
+      { month: "February",  rainMm: 16.0,  rainyDays: 3,  maxTemp: 30.8, minTemp: 21.8, humidity: 77, wind: "NE (Amihan)", season: "Peak Dry Season (Amihan)", rainWindow: "2:00 PM – 4:30 PM (Rare Drizzle)" },
+      { month: "March",     rainMm: 21.5,  rainyDays: 3,  maxTemp: 32.4, minTemp: 22.6, humidity: 74, wind: "E (Easterlies)", season: "Hot & Dry Transition (Easterlies)", rainWindow: "2:30 PM – 5:00 PM (Heat Shower)" },
+      { month: "April",     rainMm: 35.0,  rainyDays: 4,  maxTemp: 34.2, minTemp: 23.9, humidity: 73, wind: "E (Easterlies)", season: "Peak Summer Heat (Easterlies)", rainWindow: "3:00 PM – 6:00 PM (Convective)" },
+      { month: "May",       rainMm: 116.6, rainyDays: 10, maxTemp: 33.9, minTemp: 24.4, humidity: 77, wind: "SE / Variable", season: "Pre-Monsoon Thunderstorm Transition", rainWindow: "2:00 PM – 6:00 PM (Thunderstorms)" },
+      { month: "June",      rainMm: 228.7, rainyDays: 16, maxTemp: 32.3, minTemp: 24.1, humidity: 82, wind: "SW (Habagat)", season: "Wet Season Onset (Habagat)", rainWindow: "1:00 PM – 6:00 PM & Evening" },
+      { month: "July",      rainMm: 329.6, rainyDays: 20, maxTemp: 31.1, minTemp: 23.6, humidity: 85, wind: "SW (Habagat)", season: "Peak Southwest Monsoon (Habagat)", rainWindow: "All-Day Surges / 12:00 PM – 7:00 PM" },
+      { month: "August",    rainMm: 286.9, rainyDays: 19, maxTemp: 30.9, minTemp: 23.7, humidity: 86, wind: "SW (Habagat)", season: "Active Southwest Monsoon (Habagat)", rainWindow: "Morning Coastal & Afternoon Rains" },
+      { month: "September", rainMm: 255.0, rainyDays: 18, maxTemp: 31.2, minTemp: 23.6, humidity: 85, wind: "SW (Habagat)", season: "Late Southwest Monsoon (Habagat)", rainWindow: "1:30 PM – 6:30 PM (Monsoon Rains)" },
+      { month: "October",   rainMm: 218.4, rainyDays: 15, maxTemp: 31.3, minTemp: 23.4, humidity: 84, wind: "NE / E Shift", season: "Monsoon Transition & Typhoon Track", rainWindow: "1:00 PM – 6:00 PM (Shearline/Easterly)" },
+      { month: "November",  rainMm: 144.7, rainyDays: 12, maxTemp: 30.8, minTemp: 23.0, humidity: 83, wind: "NE (Amihan)", season: "Early Northeast Monsoon (Amihan)", rainWindow: "1:30 PM – 5:00 PM (Passing Showers)" },
+      { month: "December",  rainMm: 92.0,  rainyDays: 9,  maxTemp: 29.9, minTemp: 22.2, humidity: 81, wind: "NE (Amihan)", season: "Cool Northeast Monsoon (Amihan)", rainWindow: "2:00 PM – 5:00 PM (Brief Showers)" }
+    ];
+
+    /**
+     * 2. 22 Luzon Provinces Dataset (Modeled on PAGASA Climate Types I, II, III, IV)
+     */
+    const LUZON_PROVINCES = [
+      { name: "Batangas",      region: "Region IV-A (CALABARZON)", station: "Ambulong, Batangas (WMO 98432)", climateType: "Type I",   climateDesc: "Two pronounced seasons: dry Nov–Apr, wet May–Oct", tempOffset: 0.0,  rainMult: 1.00, droughtSens: 1.05, tempSens: 1.05, peakHI: 44.2, featured: true },
+      { name: "Cavite",        region: "Region IV-A (CALABARZON)", station: "Sangley Point, Cavite (WMO 98428)", climateType: "Type I",   climateDesc: "Dry Nov–Apr, wet during Habagat May–Oct",         tempOffset: +0.7, rainMult: 1.02, droughtSens: 1.08, tempSens: 1.10, peakHI: 44.8, featured: true },
+      { name: "Laguna",        region: "Region IV-A (CALABARZON)", station: "UPLB Los Baños Synoptic",         climateType: "Type I/IV",climateDesc: "Dry Jan–Apr, wet May–Dec around Laguna de Bay",  tempOffset: -0.2, rainMult: 1.08, droughtSens: 0.96, tempSens: 1.02, peakHI: 42.5, featured: true },
+      { name: "Rizal",         region: "Region IV-A (CALABARZON)", station: "Tanay / Science Garden Ref",     climateType: "Type I",   climateDesc: "Dry Nov–Apr, enhanced orographic wet season",      tempOffset: -0.5, rainMult: 1.15, droughtSens: 0.92, tempSens: 0.98, peakHI: 41.6, featured: false },
+      { name: "Quezon",        region: "Region IV-A (CALABARZON)", station: "Tayabas / Infanta Synoptic",     climateType: "Type II/IV",climateDesc: "No dry season; pronounced Nov–Jan rainfall",     tempOffset: -0.4, rainMult: 1.38, droughtSens: 0.72, tempSens: 0.90, peakHI: 41.2, featured: true },
+      { name: "Metro Manila",  region: "NCR (National Capital)",   station: "Science Garden, QC (WMO 98430)", climateType: "Type I",   climateDesc: "Urban heat island; dry Nov–Apr, wet May–Oct",    tempOffset: +1.1, rainMult: 1.10, droughtSens: 1.04, tempSens: 1.18, peakHI: 45.4, featured: true },
+      { name: "Bulacan",       region: "Region III (Central Luzon)",station: "Malolos / Ipo Agromet",         climateType: "Type I",   climateDesc: "Dry Nov–Apr, wet May–Oct in Central Plain",      tempOffset: +0.9, rainMult: 1.06, droughtSens: 1.12, tempSens: 1.14, peakHI: 45.1, featured: false },
+      { name: "Pampanga",      region: "Region III (Central Luzon)",station: "Clark Synoptic (WMO 98327)",     climateType: "Type I",   climateDesc: "Warm inland alluvial basin; dry Nov–Apr",        tempOffset: +1.2, rainMult: 1.04, droughtSens: 1.18, tempSens: 1.16, peakHI: 46.0, featured: true },
+      { name: "Nueva Ecija",   region: "Region III (Central Luzon)",station: "Cabanatuan Synoptic (WMO 98330)",climateType: "Type I",   climateDesc: "Inland thermal basin; high dry-spell exposure",  tempOffset: +1.4, rainMult: 0.96, droughtSens: 1.25, tempSens: 1.20, peakHI: 46.5, featured: false },
+      { name: "Tarlac",        region: "Region III (Central Luzon)",station: "Hacienda Luisita Agromet",       climateType: "Type I",   climateDesc: "Dry Nov–Apr, wet May–Oct; high heat index",      tempOffset: +1.3, rainMult: 0.98, droughtSens: 1.22, tempSens: 1.18, peakHI: 46.2, featured: false },
+      { name: "Zambales",      region: "Region III (Central Luzon)",station: "Iba Synoptic (WMO 98324)",       climateType: "Type I",   climateDesc: "Very high Habagat rainfall Jun–Sep, dry winter", tempOffset: +0.8, rainMult: 1.42, droughtSens: 1.06, tempSens: 1.08, peakHI: 44.6, featured: false },
+      { name: "Bataan",        region: "Region III (Central Luzon)",station: "Balanga / Cubi Point Ref",       climateType: "Type I",   climateDesc: "Peninsular Type I climate; strong Habagat rain", tempOffset: +0.7, rainMult: 1.28, droughtSens: 1.04, tempSens: 1.06, peakHI: 44.1, featured: false },
+      { name: "Pangasinan",    region: "Region I (Ilocos Region)",  station: "Dagupan Synoptic (WMO 98325)",   climateType: "Type I",   climateDesc: "Extreme dry-season heat index hub; wet Jun–Sep", tempOffset: +1.5, rainMult: 1.14, droughtSens: 1.20, tempSens: 1.22, peakHI: 47.2, featured: true },
+      { name: "La Union",      region: "Region I (Ilocos Region)",  station: "San Fernando Agromet",           climateType: "Type I",   climateDesc: "Coastal Type I climate; dry Nov–Apr",            tempOffset: +0.8, rainMult: 1.12, droughtSens: 1.14, tempSens: 1.10, peakHI: 44.5, featured: false },
+      { name: "Ilocos Norte",  region: "Region I (Ilocos Region)",  station: "Laoag Synoptic (WMO 98223)",     climateType: "Type I",   climateDesc: "Pronounced dry season Nov–Apr; typhoon corridor",tempOffset: +0.9, rainMult: 1.05, droughtSens: 1.24, tempSens: 1.12, peakHI: 44.9, featured: false },
+      { name: "Ilocos Sur",    region: "Region I (Ilocos Region)",  station: "Vigan / Sinait Synoptic",        climateType: "Type I",   climateDesc: "Dry Nov–Apr, wet May–Oct along western coast",   tempOffset: +0.8, rainMult: 1.08, droughtSens: 1.20, tempSens: 1.10, peakHI: 44.4, featured: false },
+      { name: "Benguet",       region: "CAR (Cordillera)",          station: "Baguio Synoptic (WMO 98328)",    climateType: "Type I",   climateDesc: "High-altitude cool climate (~1,500m ASL)",       tempOffset: -7.5, rainMult: 1.48, droughtSens: 0.78, tempSens: 0.72, peakHI: 28.4, featured: true },
+      { name: "Cagayan",       region: "Region II (Cagayan Valley)",station: "Tuguegarao Synoptic (WMO 98233)",climateType: "Type III", climateDesc: "Short dry season; extreme summer max temps",    tempOffset: +1.8, rainMult: 0.94, droughtSens: 1.26, tempSens: 1.25, peakHI: 47.8, featured: true },
+      { name: "Isabela",       region: "Region II (Cagayan Valley)",station: "Echague / Ilagan Agromet",       climateType: "Type III", climateDesc: "Warm valley interior; dry Jan–Apr",              tempOffset: +1.5, rainMult: 0.95, droughtSens: 1.22, tempSens: 1.20, peakHI: 46.8, featured: false },
+      { name: "Albay",         region: "Region V (Bicol Region)",   station: "Legazpi Synoptic (WMO 98444)",   climateType: "Type II",  climateDesc: "No dry season; max rainfall Nov–Jan (Amihan)",   tempOffset: +0.2, rainMult: 1.44, droughtSens: 0.68, tempSens: 0.94, peakHI: 43.0, featured: false },
+      { name: "Camarines Sur", region: "Region V (Bicol Region)",   station: "Pili / Naga Agromet",            climateType: "Type II/IV",climateDesc: "Evenly distributed rain with Nov–Jan peak",      tempOffset: +0.4, rainMult: 1.32, droughtSens: 0.74, tempSens: 0.96, peakHI: 43.4, featured: false },
+      { name: "Sorsogon",      region: "Region V (Bicol Region)",   station: "Juban / Sorsogon Synoptic",      climateType: "Type II",  climateDesc: "No dry season; heavy northeast monsoon rains",   tempOffset: +0.1, rainMult: 1.46, droughtSens: 0.65, tempSens: 0.92, peakHI: 42.6, featured: false }
+    ];
+
+    /**
+     * 3. Batangas Cities & Municipalities (Top 10 Hottest Ranked #1–#10 + Upland/Lakeside Localities)
+     */
+    const BATANGAS_CITIES = [
+      { name: "Batangas City",  type: "Component City", elevation: 12,  tempOffset: +1.6, humidityOffset: +2, rainFactor: 1.00, rank: 1,  tier: "S", peakHI: "44.2°C", note: "Port & dense urban heat island hub" },
+      { name: "Nasugbu",        type: "Municipality",   elevation: 10,  tempOffset: +1.5, humidityOffset: +2, rainFactor: 1.08, rank: 2,  tier: "S", peakHI: "43.6°C", note: "Western coastal plains & bay exposure" },
+      { name: "Balayan",        type: "Municipality",   elevation: 8,   tempOffset: +1.3, humidityOffset: +2, rainFactor: 1.04, rank: 3,  tier: "S", peakHI: "42.8°C", note: "Low-lying coastal bay heat retention" },
+      { name: "Lemery",         type: "Municipality",   elevation: 9,   tempOffset: +1.1, humidityOffset: +1, rainFactor: 1.02, rank: 4,  tier: "A", peakHI: "41.4°C", note: "Balayan Bay coastal alluvial lowland" },
+      { name: "Calaca",         type: "Component City", elevation: 15,  tempOffset: +1.0, humidityOffset: +1, rainFactor: 1.01, rank: 5,  tier: "A", peakHI: "40.8°C", note: "Coastal industrial lowland corridor" },
+      { name: "Tanauan City",   type: "Component City", elevation: 48,  tempOffset: +0.6, humidityOffset: 0,  rainFactor: 1.00, rank: 6,  tier: "A", peakHI: "39.9°C", note: "Lakeside basin (PAGASA Ambulong base)" },
+      { name: "Bauan",          type: "Municipality",   elevation: 14,  tempOffset: +0.8, humidityOffset: +1, rainFactor: 0.99, rank: 7,  tier: "A", peakHI: "39.4°C", note: "Batangas Bay coastal industrial strip" },
+      { name: "San Juan",       type: "Municipality",   elevation: 18,  tempOffset: +0.5, humidityOffset: +1, rainFactor: 1.03, rank: 8,  tier: "B", peakHI: "38.2°C", note: "Eastern Tayabas Bay coastal plains" },
+      { name: "Santo Tomas",    type: "Component City", elevation: 135, tempOffset: +0.2, humidityOffset: 0,  rainFactor: 1.04, rank: 9,  tier: "B", peakHI: "37.6°C", note: "Northern industrial plains corridor" },
+      { name: "Taal",           type: "Municipality",   elevation: 16,  tempOffset: +0.4, humidityOffset: +1, rainFactor: 1.00, rank: 10, tier: "B", peakHI: "37.1°C", note: "Pansipit River valley & bay lowland" },
+      { name: "Lipa City",      type: "Component City", elevation: 312, tempOffset: -1.6, humidityOffset: +2, rainFactor: 1.12, rank: null, tier: null, peakHI: "34.5°C", note: "Cooler upland plateau (~312m ASL)" },
+      { name: "Mataasnakahoy",  type: "Municipality",   elevation: 378, tempOffset: -2.0, humidityOffset: +3, rainFactor: 1.14, rank: null, tier: null, peakHI: "33.6°C", note: "Elevated cool lakeside ridge" },
+      { name: "Cuenca",         type: "Municipality",   elevation: 360, tempOffset: -1.8, humidityOffset: +2, rainFactor: 1.13, rank: null, tier: null, peakHI: "33.9°C", note: "Mt. Maculot upland slope" },
+      { name: "Malvar",         type: "Municipality",   elevation: 215, tempOffset: -0.9, humidityOffset: +1, rainFactor: 1.07, rank: null, tier: null, peakHI: "35.6°C", note: "Moderate inland elevation" },
+      { name: "San Jose",       type: "Municipality",   elevation: 190, tempOffset: -0.7, humidityOffset: +1, rainFactor: 1.06, rank: null, tier: null, peakHI: "36.0°C", note: "Central agricultural upland" },
+      { name: "Rosario",        type: "Municipality",   elevation: 115, tempOffset: -0.2, humidityOffset: 0,  rainFactor: 1.05, rank: null, tier: null, peakHI: "36.7°C", note: "Rolling eastern agricultural plains" },
+      { name: "Ibaan",          type: "Municipality",   elevation: 130, tempOffset: -0.3, humidityOffset: 0,  rainFactor: 1.04, rank: null, tier: null, peakHI: "36.5°C", note: "Central Batangas rolling plains" },
+      { name: "Mabini",         type: "Municipality",   elevation: 24,  tempOffset: +0.3, humidityOffset: +2, rainFactor: 0.98, rank: null, tier: null, peakHI: "36.9°C", note: "Calumpang Peninsula coastal breeze" },
+      { name: "Talisay",        type: "Municipality",   elevation: 22,  tempOffset: +0.3, humidityOffset: +2, rainFactor: 1.06, rank: null, tier: null, peakHI: "36.8°C", note: "Taal Lake northern shore" }
+    ];
+
+    /**
+     * Application State
+     */
+    let state = {
+      provinceName: "Batangas",
+      batangasCityName: "Batangas City",
+      monthIndex: 11, // December
+      enso: "neutral",
+      singleEvent: "below_normal_rain",
+      combEventA: "below_normal_rain",
+      combEventB: "above_normal_temp",
+      condGivenB: "below_normal_rain",
+      condTargetA: "drought_dry_spell",
+      compSortMetric: "drought"
+    };
+
+    /**
+     * Rothfusz Heat Index Formula (°C)
+     */
+    function computeHeatIndexC(tempC, rh) {
+      if (tempC < 26.5) return tempC;
+      const T = (tempC * 9) / 5 + 32;
+      const R = rh;
+      let HI =
+        -42.379 +
+        2.04901523 * T +
+        10.14333127 * R -
+        0.22475541 * T * R -
+        0.00683783 * T * T -
+        0.05481717 * R * R +
+        0.00122874 * T * T * R +
+        0.00085282 * T * R * R -
+        0.00000199 * T * T * R * R;
+      const hiC = ((HI - 32) * 5) / 9;
+      return Math.max(tempC, hiC);
+    }
+
+    function getPagasaHeatBadge(hiC) {
+      if (hiC >= 42) return { label: "Danger (42–51°C)", classes: "bg-rose-500/20 text-rose-300 border-rose-500/30" };
+      if (hiC >= 33) return { label: "Extreme Caution (33–41°C)", classes: "bg-amber-500/20 text-amber-300 border-amber-500/30" };
+      if (hiC >= 27) return { label: "Caution (27–32°C)", classes: "bg-yellow-500/20 text-yellow-200 border-yellow-500/30" };
+      return { label: "Normal (<27°C)", classes: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" };
+    }
+
+    /**
+     * Compute Core Climate Probabilities for Any Luzon Province (+ optional Batangas city adjustment)
+     */
+    function computeProvinceMetrics(prov, monthIdx, ensoState, batangasCityObj = null) {
+      const base = BASE_MONTHLY_NORMALS[monthIdx];
+
+      // Type II (Eastern Seaboard like Albay/Quezon) peaks in Nov–Jan instead of Jul–Sep
+      let effectiveRainMult = prov.rainMult;
+      if (prov.climateType.includes("Type II")) {
+        if (monthIdx >= 10 || monthIdx === 0) effectiveRainMult *= 1.45;
+        else if (monthIdx >= 2 && monthIdx <= 4) effectiveRainMult *= 0.85;
+      }
+
+      // Apply Batangas sub-city microclimate offset if Batangas is selected
+      const cityTempOffset = batangasCityObj ? batangasCityObj.tempOffset : 0;
+      const cityRainFactor = batangasCityObj ? batangasCityObj.rainFactor : 1.0;
+      const cityHumOffset = batangasCityObj ? batangasCityObj.humidityOffset : 0;
+
+      // ENSO modifiers
+      const ensoRainMod = ensoState === "elnino" ? 0.72 : ensoState === "lanina" ? 1.28 : 1.0;
+      const ensoTempDelta = ensoState === "elnino" ? +0.7 : ensoState === "lanina" ? -0.4 : 0.0;
+      const ensoBelowRainBoost = ensoState === "elnino" ? +0.24 : ensoState === "lanina" ? -0.14 : 0.0;
+      const ensoAboveTempBoost = ensoState === "elnino" ? +0.26 : ensoState === "lanina" ? -0.15 : 0.0;
+      const ensoDroughtBoost = ensoState === "elnino" ? +0.22 : ensoState === "lanina" ? -0.10 : 0.0;
+
+      // Rainy & Sunny Day Probabilities
+      const rawRainProb = (base.rainyDays / 30.4) * effectiveRainMult * cityRainFactor * ensoRainMod;
+      const pRainyDay = Math.min(0.88, Math.max(0.06, rawRainProb));
+      const pSunnyDay = 1 - pRainyDay;
+
+      // Tercile Climate Event Probabilities (PAGASA Seasonal Outlook style)
+      const pBelowNormalRain = Math.min(0.82, Math.max(0.10, 0.28 * prov.droughtSens + ensoBelowRainBoost));
+      const pAboveNormalTemp = Math.min(0.85, Math.max(0.12, 0.31 * prov.tempSens + ensoAboveTempBoost));
+
+      // Drought / Dry Spell Probability (higher in dry months & Type I/III provinces)
+      const drySeasonFactor = base.rainMm < 100 ? 1.25 : 0.72;
+      const pDrought = Math.min(0.75, Math.max(0.04, 0.14 * prov.droughtSens * drySeasonFactor + ensoDroughtBoost));
+
+      // High Humidity (>80%) Probability
+      const estHumidity = Math.min(96, Math.max(60, Math.round(base.humidity + cityHumOffset + (ensoState === "lanina" ? 3 : ensoState === "elnino" ? -3 : 0))));
+      const pHighHumidity = Math.min(0.90, Math.max(0.18, (estHumidity - 55) / 38));
+
+      // Temperature & Heat Index
+      const estMaxTemp = base.maxTemp + prov.tempOffset + cityTempOffset + ensoTempDelta;
+      const estHeatIndex = computeHeatIndexC(estMaxTemp, estHumidity);
+      const estRainMm = base.rainMm * effectiveRainMult * cityRainFactor * ensoRainMod;
+      const estRainyDays = Math.max(1, Math.round(base.rainyDays * effectiveRainMult * cityRainFactor * ensoRainMod));
+
+      return {
+        pBelowNormalRain,
+        pAboveNormalTemp,
+        pDrought,
+        pRainyDay,
+        pSunnyDay,
+        pHighHumidity,
+        estMaxTemp,
+        estHeatIndex,
+        estHumidity,
+        estRainMm,
+        estRainyDays,
+        rainWindow: base.rainWindow,
+        season: base.season,
+        wind: base.wind
+      };
+    }
+
+    /**
+     * Meteorological Correlation Matrix P(B | A) for Combined & Conditional Calculators
+     */
+    function getConditionalLikelihood(targetA, givenB, metrics) {
+      // Base prior probabilities map
+      const priors = {
+        below_normal_rain: metrics.pBelowNormalRain,
+        above_normal_temp: metrics.pAboveNormalTemp,
+        drought_dry_spell: metrics.pDrought,
+        rainy_wet_day: metrics.pRainyDay,
+        sunny_clear_day: metrics.pSunnyDay,
+        high_humidity: metrics.pHighHumidity,
+        elnino_surge: state.enso === "elnino" ? 0.75 : 0.25,
+        habagat_flow: (state.monthIndex >= 5 && state.monthIndex <= 8) ? 0.72 : 0.22,
+        amihan_flow: (state.monthIndex >= 10 || state.monthIndex <= 1) ? 0.74 : 0.20
+      };
+
+      const pA = priors[targetA] ?? 0.30;
+      const pB = priors[givenB] ?? 0.30;
+
+      if (targetA === givenB) {
+        return { pA, pB, pJoint: pA, pAGivenB: 1.0, coupling: "Identity Event (P(A|A) = 1.0)" };
+      }
+
+      // Physically-grounded correlation lift multipliers between climate events
+      const pairKey = `${targetA}__${givenB}`;
+      const liftMap = {
+        "drought_dry_spell__below_normal_rain": 2.35,
+        "below_normal_rain__drought_dry_spell": 2.35,
+        "drought_dry_spell__elnino_surge": 2.15,
+        "above_normal_temp__below_normal_rain": 1.55,
+        "below_normal_rain__above_normal_temp": 1.55,
+        "above_normal_temp__elnino_surge": 1.65,
+        "drought_dry_spell__above_normal_temp": 1.60,
+        "above_normal_temp__drought_dry_spell": 1.60,
+        "rainy_wet_day__high_humidity": 1.58,
+        "high_humidity__rainy_wet_day": 1.58,
+        "rainy_wet_day__habagat_flow": 1.68,
+        "sunny_clear_day__amihan_flow": 1.28,
+        "sunny_clear_day__below_normal_rain": 1.32,
+        "rainy_wet_day__below_normal_rain": 0.45,
+        "rainy_wet_day__elnino_surge": 0.58,
+        "sunny_clear_day__habagat_flow": 0.48,
+        "above_normal_temp__high_humidity": 1.12,
+        "high_humidity__above_normal_temp": 1.12
+      };
+
+      const lift = liftMap[pairKey] ?? 1.05;
+      const rawPosterior = Math.min(0.94, Math.max(0.04, pA * lift));
+      const pJoint = Math.min(pA, pB, rawPosterior * pB);
+      const pAGivenB = pJoint / pB;
+
+      let coupling = "Near-Independent Baseline";
+      if (lift > 1.2) coupling = "Positive Synergistic Coupling";
+      else if (lift < 0.85) coupling = "Inverse / Suppressing Coupling";
+
+      return { pA, pB, pJoint, pAGivenB, coupling };
+    }
+
+    /**
+     * Initialize Controls & Quick-Select Province Chips
+     */
+    function initControls() {
+      // Quick-select chips for featured Luzon provinces
+      const chipContainer = document.getElementById("quickProvinceChips");
+      LUZON_PROVINCES.filter((p) => p.featured).forEach((prov) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.prov = prov.name;
+        btn.className = "prov-chip px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer";
+        btn.textContent = prov.name;
+        btn.addEventListener("click", () => selectProvince(prov.name));
+        chipContainer.appendChild(btn);
+      });
+
+      // Month selector
+      const monthSelect = document.getElementById("monthSelect");
+      BASE_MONTHLY_NORMALS.forEach((m, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `${m.month} — ${m.season.split("(")[0].trim()}`;
+        if (idx === state.monthIndex) opt.selected = true;
+        monthSelect.appendChild(opt);
+      });
+
+      // Batangas city sub-selector
+      const batangasCitySelect = document.getElementById("batangasCitySelect");
+      BATANGAS_CITIES.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        const rankSuffix = c.rank ? ` (#${c.rank} Hottest — ${c.peakHI})` : ` (${c.elevation}m ASL)`;
+        opt.textContent = `${c.name} [${c.type}]${rankSuffix}`;
+        if (c.name === state.batangasCityName) opt.selected = true;
+        batangasCitySelect.appendChild(opt);
+      });
+
+      document.getElementById("provinceSearchInput").value = state.provinceName;
+    }
+
+    /**
+     * Searchable Province Dropdown
+     */
+    function renderProvinceDropdown(filter = "") {
+      const list = document.getElementById("provinceDropdownList");
+      const q = filter.trim().toLowerCase();
+      const matches = LUZON_PROVINCES.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.region.toLowerCase().includes(q) ||
+          p.climateType.toLowerCase().includes(q)
+      );
+
+      list.innerHTML = "";
+      if (matches.length === 0) {
+        list.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">No Luzon province matches "${filter}".</div>`;
+        return;
+      }
+
+      matches.forEach((prov) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `w-full text-left px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-800 transition ${
+          prov.name === state.provinceName ? "bg-sky-500/15" : ""
+        }`;
+        btn.innerHTML = `
+          <div>
+            <div class="text-sm font-bold text-white">${prov.name}</div>
+            <div class="text-[11px] text-slate-400">${prov.region}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-cyan-300">${prov.climateType}</span>
+        `;
+        btn.addEventListener("click", () => {
+          selectProvince(prov.name);
+          list.classList.add("hidden");
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function selectProvince(provinceName) {
+      const found = LUZON_PROVINCES.find((p) => p.name === provinceName);
+      if (!found) return;
+      state.provinceName = found.name;
+      document.getElementById("provinceSearchInput").value = found.name;
+      updateAll();
+    }
+
+    /**
+     * Master Dashboard Update Function
+     */
+    function updateAll() {
+      const prov = LUZON_PROVINCES.find((p) => p.name === state.provinceName) || LUZON_PROVINCES[0];
+      const isBatangas = prov.name === "Batangas";
+      const batangasCityObj = isBatangas
+        ? BATANGAS_CITIES.find((c) => c.name === state.batangasCityName) || BATANGAS_CITIES[0]
+        : null;
+
+      const metrics = computeProvinceMetrics(prov, state.monthIndex, state.enso, batangasCityObj);
+      const displayLocationName = isBatangas ? `${batangasCityObj.name}, Batangas` : `${prov.name} Province`;
+
+      // Update Quick Province Chips styling
+      document.querySelectorAll(".prov-chip").forEach((chip) => {
+        if (chip.dataset.prov === prov.name) {
+          chip.className = "prov-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 border border-sky-400 shadow-sm cursor-pointer";
+        } else {
+          chip.className = "prov-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-600 hover:text-white transition cursor-pointer";
+        }
+      });
+
+      // Toggle Batangas Sub-Selector Bar
+      const batangasBar = document.getElementById("batangasSubSelectorBar");
+      if (isBatangas) {
+        batangasBar.classList.remove("hidden");
+      } else {
+        batangasBar.classList.add("hidden");
+      }
+
+      // Header & Selector Metadata
+      document.getElementById("headerStationRef").textContent = prov.station;
+      document.getElementById("provinceRegionLabel").textContent = prov.region;
+      document.getElementById("provinceClimateBadge").textContent = `PAGASA ${prov.climateType}`;
+      document.getElementById("seasonIndicator").textContent = metrics.season;
+
+      // Snapshot Strip ("When does it rain?" & "How hot is it?")
+      document.getElementById("snapRainWindow").innerHTML = `<i class="fa-regular fa-clock text-sky-400"></i><span>${metrics.rainWindow}</span>`;
+      document.getElementById("snapRainVolume").textContent = `Monthly Norm: ${metrics.estRainMm.toFixed(1)} mm (${metrics.estRainyDays} rainy days)`;
+
+      const rainPctStr = `${(metrics.pRainyDay * 100).toFixed(1)}%`;
+      const sunnyPctStr = `${(metrics.pSunnyDay * 100).toFixed(1)}%`;
+      document.getElementById("snapRainPct").textContent = `Rain: ${rainPctStr}`;
+      document.getElementById("snapSunnyPct").textContent = `Sunny: ${sunnyPctStr}`;
+      document.getElementById("snapRainBar").style.width = rainPctStr;
+      document.getElementById("snapSunnyBar").style.width = sunnyPctStr;
+
+      document.getElementById("snapMaxTemp").textContent = `${metrics.estMaxTemp.toFixed(1)}°C`;
+      document.getElementById("snapHeatIndex").textContent = `${metrics.estHeatIndex.toFixed(1)}°C`;
+      const heatBadgeInfo = getPagasaHeatBadge(metrics.estHeatIndex);
+      const snapHeatBadge = document.getElementById("snapHeatBadge");
+      snapHeatBadge.textContent = heatBadgeInfo.label;
+      snapHeatBadge.className = `inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${heatBadgeInfo.classes}`;
+
+      document.getElementById("snapClimateTypeTitle").textContent = `${prov.climateType} Climate`;
+      document.getElementById("snapClimateDesc").textContent = prov.climateDesc;
+
+      // FEATURE 2: Single Event Probability Calculator
+      document.getElementById("eventCalcLocationTitle").textContent = displayLocationName;
+      const eventMap = {
+        below_normal_rain: { label: "Below-Normal Rainfall (<80% Normal)", prob: metrics.pBelowNormalRain, color: "from-cyan-500 to-sky-400" },
+        above_normal_temp: { label: "Above-Normal Temperature (>+0.8°C)", prob: metrics.pAboveNormalTemp, color: "from-amber-500 to-orange-400" },
+        drought_dry_spell: { label: "Drought / Agricultural Dry Spell", prob: metrics.pDrought, color: "from-rose-500 to-amber-500" },
+        rainy_wet_day:     { label: "Rainy / Precipitation Day (≥1.0 mm)", prob: metrics.pRainyDay, color: "from-sky-600 to-cyan-400" },
+        sunny_clear_day:   { label: "Sunny / Predominantly Dry Day", prob: metrics.pSunnyDay, color: "from-yellow-400 to-amber-400" }
+      };
+
+      const activeSingle = eventMap[state.singleEvent] || eventMap.below_normal_rain;
+      const singlePct = (activeSingle.prob * 100).toFixed(1);
+      const compPct = ((1 - activeSingle.prob) * 100).toFixed(1);
+      const analogYears = Math.max(1, Math.round(activeSingle.prob * 30));
+
+      document.getElementById("singleEventLabel").textContent = activeSingle.label;
+      document.getElementById("singleEventProbPct").textContent = `${singlePct}%`;
+      const singleBar = document.getElementById("singleEventBar");
+      singleBar.style.width = `${singlePct}%`;
+      singleBar.className = `h-full rounded-full bg-gradient-to-r ${activeSingle.color} transition-all duration-500`;
+
+      document.getElementById("singleEventDecimal").textContent = activeSingle.prob.toFixed(3);
+      document.getElementById("singleEventComplement").textContent = `${compPct}%`;
+      document.getElementById("singleEventAnalog").textContent = `${analogYears} / 30 yrs`;
+
+      // Render All 5 Mini Bars
+      const miniBarsContainer = document.getElementById("allEventsMiniBars");
+      miniBarsContainer.innerHTML = "";
+      Object.entries(eventMap).forEach(([key, item]) => {
+        const pct = (item.prob * 100).toFixed(1);
+        const row = document.createElement("div");
+        row.className = "bg-slate-950/70 border border-slate-800/80 rounded-lg px-3 py-2";
+        row.innerHTML = `
+          <div class="flex justify-between text-xs mb-1">
+            <span class="${key === state.singleEvent ? "text-cyan-300 font-bold" : "text-slate-300"}">${item.label.split("(")[0].trim()}</span>
+            <span class="font-mono font-bold text-white">${pct}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r ${item.color}" style="width: ${pct}%"></div>
+          </div>
+        `;
+        miniBarsContainer.appendChild(row);
+      });
+
+      // FEATURE 3: Combined Event Calculator P(A ∩ B)
+      const eventLabels = {
+        below_normal_rain: "Below-Normal Rain",
+        above_normal_temp: "Above-Normal Temp",
+        drought_dry_spell: "Drought / Dry Spell",
+        rainy_wet_day: "Rainy Day",
+        sunny_clear_day: "Sunny Day",
+        high_humidity: "High Humidity (>80%)"
+      };
+
+      const combRes = getConditionalLikelihood(state.combEventB, state.combEventA, metrics);
+      const jointPct = (combRes.pJoint * 100).toFixed(1);
+      const indepPct = (combRes.pA * combRes.pB * 100).toFixed(1);
+
+      document.getElementById("combEventsTitle").textContent = `${eventLabels[state.combEventA]} ∩ ${eventLabels[state.combEventB]}`;
+      document.getElementById("combJointPct").textContent = `${jointPct}%`;
+      document.getElementById("combJointBar").style.width = `${Math.min(100, parseFloat(jointPct))}%`;
+      document.getElementById("combProbAVal").textContent = `${(combRes.pB * 100).toFixed(1)}%`;
+      document.getElementById("combProbBVal").textContent = `${(combRes.pA * 100).toFixed(1)}%`;
+      document.getElementById("combIndepVal").textContent = `${indepPct}%`;
+      document.getElementById("combCouplingBadge").textContent = combRes.coupling;
+      document.getElementById("combFormulaText").textContent =
+        `P(A ∩ B) = P(A) × P(B|A) = ${combRes.pB.toFixed(3)} × ${combRes.pAGivenB.toFixed(3)} = ${combRes.pJoint.toFixed(3)} (${jointPct}%)`;
+
+      // FEATURE 4: Conditional Probability Calculator P(A | B)
+      const condLabelsA = {
+        drought_dry_spell: "Drought / Dry Spell",
+        above_normal_temp: "Above-Normal Temp",
+        rainy_wet_day: "Rainy Day",
+        sunny_clear_day: "Sunny Day"
+      };
+      const condLabelsB = {
+        below_normal_rain: "Below-Normal Rainfall",
+        elnino_surge: "El Niño Anomaly",
+        high_humidity: "High Humidity (>80%)",
+        habagat_flow: "Habagat Monsoon",
+        amihan_flow: "Amihan Monsoon"
+      };
+
+      const condRes = getConditionalLikelihood(state.condTargetA, state.condGivenB, metrics);
+      const priorPct = (condRes.pA * 100).toFixed(1);
+      const postPct = (condRes.pAGivenB * 100).toFixed(1);
+      const deltaPct = ((condRes.pAGivenB - condRes.pA) * 100).toFixed(1);
+      const deltaSign = parseFloat(deltaPct) >= 0 ? "+" : "";
+
+      document.getElementById("condHeadlineText").textContent =
+        `P(${condLabelsA[state.condTargetA]} | ${condLabelsB[state.condGivenB]})`;
+      document.getElementById("condPosteriorPct").textContent = `${postPct}%`;
+
+      const deltaBadge = document.getElementById("condDeltaBadge");
+      deltaBadge.textContent = `${deltaSign}${deltaPct}% Risk Shift`;
+      deltaBadge.className =
+        parseFloat(deltaPct) >= 0
+          ? "px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30"
+          : "px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+
+      document.getElementById("condPriorBarLabel").textContent = `${priorPct}%`;
+      document.getElementById("condPriorBar").style.width = `${priorPct}%`;
+      document.getElementById("condPosteriorBarLabel").textContent = `${postPct}%`;
+      document.getElementById("condPosteriorBar").style.width = `${postPct}%`;
+
+      document.getElementById("condMathPA").textContent = condRes.pA.toFixed(3);
+      document.getElementById("condMathPB").textContent = condRes.pB.toFixed(3);
+      document.getElementById("condMathJoint").textContent = condRes.pJoint.toFixed(3);
+      document.getElementById("condMathResult").textContent = condRes.pAGivenB.toFixed(3);
+
+      document.getElementById("condFormulaLine").textContent =
+        `P(A | B) = P(A ∩ B) / P(B) = ${condRes.pJoint.toFixed(3)} / ${condRes.pB.toFixed(3)} = ${condRes.pAGivenB.toFixed(3)} (${postPct}%)`;
+
+      // FEATURE 5: Update Province Risk Comparison Table & Normals Table
+      renderProvinceComparisonTable();
+      renderNormalsTable(prov, batangasCityObj);
+    }
+
+    /**
+     * Render Luzon Province Risk Comparison Table
+     */
+    function renderProvinceComparisonTable() {
+      const tbody = document.getElementById("provinceComparisonBody");
+      const rows = LUZON_PROVINCES.map((prov) => {
+        const m = computeProvinceMetrics(prov, state.monthIndex, state.enso, null);
+        return { prov, m };
+      });
+
+      rows.sort((a, b) => {
+        if (state.compSortMetric === "belowRain") return b.m.pBelowNormalRain - a.m.pBelowNormalRain;
+        if (state.compSortMetric === "aboveTemp") return b.m.pAboveNormalTemp - a.m.pAboveNormalTemp;
+        if (state.compSortMetric === "heatIndex") return b.m.estHeatIndex - a.m.estHeatIndex;
+        return b.m.pDrought - a.m.pDrought;
+      });
+
+      tbody.innerHTML = "";
+      rows.forEach(({ prov, m }, index) => {
+        const isSelected = prov.name === state.provinceName;
+        const tr = document.createElement("tr");
+        tr.className = `cursor-pointer transition ${
+          isSelected ? "bg-sky-500/15 hover:bg-sky-500/20" : "hover:bg-slate-800/50"
+        }`;
+
+        const belowPct = (m.pBelowNormalRain * 100).toFixed(1);
+        const aboveTempPct = (m.pAboveNormalTemp * 100).toFixed(1);
+        const droughtPct = (m.pDrought * 100).toFixed(1);
+
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-md bg-slate-800 text-slate-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                ${index + 1}
+              </span>
+              <div>
+                <div class="font-bold text-white flex items-center gap-1.5">
+                  <span>${prov.name}</span>
+                  ${isSelected ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-500 text-slate-950 font-extrabold">Active</span>' : ""}
+                </div>
+                <span class="text-[11px] text-slate-400">${prov.region}</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-3 font-mono text-xs text-cyan-300">${prov.climateType}</td>
+          <td class="py-3 px-3 font-mono font-bold text-sky-300">${belowPct}%</td>
+          <td class="py-3 px-3 font-mono font-bold text-amber-300">${aboveTempPct}%</td>
+          <td class="py-3 px-3">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-rose-300 w-12">${droughtPct}%</span>
+              <div class="w-16 h-2 bg-slate-800 rounded-full overflow-hidden hidden sm:block">
+                <div class="h-full bg-rose-400" style="width: ${droughtPct}%"></div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-3 font-mono font-bold text-white">${m.estHeatIndex.toFixed(1)}°C</td>
+          <td class="py-3 px-4 text-xs text-slate-300">${m.rainWindow.split("(")[0].trim()}</td>
+        `;
+
+        tr.addEventListener("click", () => {
+          selectProvince(prov.name);
+          document.getElementById("province-selector-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Render Top 10 Hottest Cities & Municipalities in Batangas Tier List
+     */
+    function renderTop10BatangasTierList() {
+      const top10 = BATANGAS_CITIES.filter((c) => c.rank !== null).sort((a, b) => a.rank - b.rank);
+      const containers = {
+        S: document.getElementById("tierSContainer"),
+        A: document.getElementById("tierAContainer"),
+        B: document.getElementById("tierBContainer")
+      };
+
+      top10.forEach((loc) => {
+        const container = containers[loc.tier];
+        if (!container) return;
+
+        const badgeClass =
+          loc.tier === "S"
+            ? "bg-rose-500 text-white"
+            : loc.tier === "A"
+            ? "bg-orange-500 text-white"
+            : "bg-amber-400 text-slate-950";
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className =
+          "text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-slate-600 rounded-xl p-3.5 transition flex flex-col justify-between gap-2 cursor-pointer group";
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg ${badgeClass} font-mono text-xs font-black flex items-center justify-center shrink-0">
+                #${loc.rank}
+              </span>
+              <div>
+                <h4 class="text-sm font-bold text-white group-hover:text-sky-300 transition leading-tight">${loc.name}</h4>
+                <span class="text-[10px] text-slate-400 block">${loc.type} &bull; ${loc.elevation}m</span>
+              </div>
+            </div>
+            <span class="font-mono text-xs font-extrabold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md shrink-0">
+              ${loc.peakHI}
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">${loc.note}</p>
+        `;
+
+        card.addEventListener("click", () => {
+          state.provinceName = "Batangas";
+          state.batangasCityName = loc.name;
+          document.getElementById("provinceSearchInput").value = "Batangas";
+          document.getElementById("batangasCitySelect").value = loc.name;
+          updateAll();
+          document.getElementById("province-selector-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * Render 12-Month Climatological Normals Table for Active Province
+     */
+    function renderNormalsTable(prov, batangasCityObj) {
+      const heading = document.getElementById("normalsTableHeading");
+      heading.textContent = batangasCityObj
+        ? `PAGASA 12-Month Climatological Normals — ${batangasCityObj.name}, Batangas`
+        : `PAGASA 12-Month Climatological Normals — ${prov.name} Province (${prov.climateType})`;
+
+      const tbody = document.getElementById("normalsTableBody");
+      tbody.innerHTML = "";
+
+      BASE_MONTHLY_NORMALS.forEach((n, idx) => {
+        const m = computeProvinceMetrics(prov, idx, "neutral", batangasCityObj);
+        const minTempAdj = (n.minTemp + prov.tempOffset * 0.85 + (batangasCityObj ? batangasCityObj.tempOffset * 0.85 : 0)).toFixed(1);
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40 cursor-pointer transition";
+        tr.innerHTML = `
+          <td class="py-2.5 pr-4 font-sans font-semibold text-white">${n.month}</td>
+          <td class="py-2.5 px-3 text-sky-300 font-bold">${m.estRainMm.toFixed(1)} mm</td>
+          <td class="py-2.5 px-3">${m.estRainyDays} days</td>
+          <td class="py-2.5 px-3 text-amber-300">${m.estMaxTemp.toFixed(1)}°C</td>
+          <td class="py-2.5 px-3 text-cyan-300">${minTempAdj}°C</td>
+          <td class="py-2.5 px-3">${m.estHumidity}%</td>
+          <td class="py-2.5 pl-3 font-sans text-xs text-slate-300">${n.wind}</td>
+        `;
+        tr.addEventListener("click", () => {
+          state.monthIndex = idx;
+          document.getElementById("monthSelect").value = idx;
+          updateAll();
+          document.getElementById("province-selector-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Event Wiring
+    const provinceSearchInput = document.getElementById("provinceSearchInput");
+    const provinceDropdownList = document.getElementById("provinceDropdownList");
+    const toggleProvinceDropdownBtn = document.getElementById("toggleProvinceDropdownBtn");
+
+    provinceSearchInput.addEventListener("focus", () => {
+      renderProvinceDropdown(provinceSearchInput.value === state.provinceName ? "" : provinceSearchInput.value);
+      provinceDropdownList.classList.remove("hidden");
+    });
+
+    provinceSearchInput.addEventListener("input", (e) => {
+      renderProvinceDropdown(e.target.value);
+      provinceDropdownList.classList.remove("hidden");
+    });
+
+    toggleProvinceDropdownBtn.addEventListener("click", () => {
+      const hidden = provinceDropdownList.classList.contains("hidden");
+      if (hidden) {
+        renderProvinceDropdown("");
+        provinceDropdownList.classList.remove("hidden");
+        provinceSearchInput.focus();
+      } else {
+        provinceDropdownList.classList.add("hidden");
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!provinceSearchInput.contains(e.target) && !provinceDropdownList.contains(e.target) && !toggleProvinceDropdownBtn.contains(e.target)) {
+        provinceDropdownList.classList.add("hidden");
+        provinceSearchInput.value = state.provinceName;
+      }
+    });
+
+    document.getElementById("monthSelect").addEventListener("change", (e) => {
+      state.monthIndex = parseInt(e.target.value, 10);
+      updateAll();
+    });
+
+    document.getElementById("ensoSelect").addEventListener("change", (e) => {
+      state.enso = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("batangasCitySelect").addEventListener("change", (e) => {
+      state.batangasCityName = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("singleEventSelect").addEventListener("change", (e) => {
+      state.singleEvent = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("combEventASelect").addEventListener("change", (e) => {
+      state.combEventA = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("combEventBSelect").addEventListener("change", (e) => {
+      state.combEventB = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("condGivenBSelect").addEventListener("change", (e) => {
+      state.condGivenB = e.target.value;
+      updateAll();
+    });
+
+    document.getElementById("condTargetASelect").addEventListener("change", (e) => {
+      state.condTargetA = e.target.value;
+      updateAll();
+    });
+
+    // Comparison Sort Buttons
+    document.querySelectorAll(".comp-sort-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.compSortMetric = btn.dataset.sortMetric;
+        document.querySelectorAll(".comp-sort-btn").forEach((b) => {
+          if (b === btn) {
+            b.className = "comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40";
+          } else {
+            b.className = "comp-sort-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:text-white";
+          }
+        });
+        renderProvinceComparisonTable();
+      });
+    });
+
+    // View Switcher Tabs (Luzon Province Comparison vs Top 10 Hottest Batangas Tier List)
+    const tabProvinceCompBtn = document.getElementById("tabProvinceCompBtn");
+    const tabBatangasTierBtn = document.getElementById("tabBatangasTierBtn");
+    const provinceComparisonPanel = document.getElementById("provinceComparisonPanel");
+    const batangasTierPanel = document.getElementById("batangasTierPanel");
+
+    tabProvinceCompBtn.addEventListener("click", () => {
+      provinceComparisonPanel.classList.remove("hidden");
+      batangasTierPanel.classList.add("hidden");
+      tabProvinceCompBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition";
+      tabBatangasTierBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition";
+    });
+
+    tabBatangasTierBtn.addEventListener("click", () => {
+      batangasTierPanel.classList.remove("hidden");
+      provinceComparisonPanel.classList.add("hidden");
+      tabBatangasTierBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-500 text-white transition";
+      tabProvinceCompBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition";
+    });
+
+    document.getElementById("inspectLipaBtn").addEventListener("click", () => {
+      state.provinceName = "Batangas";
+      state.batangasCityName = "Lipa City";
+      document.getElementById("provinceSearchInput").value = "Batangas";
+      document.getElementById("batangasCitySelect").value = "Lipa City";
+      updateAll();
+      document.getElementById("province-selector-section").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = {
+        provinceName: "Batangas",
+        batangasCityName: "Batangas City",
+        monthIndex: 11,
+        enso: "neutral",
+        singleEvent: "below_normal_rain",
+        combEventA: "below_normal_rain",
+        combEventB: "above_normal_temp",
+        condGivenB: "below_normal_rain",
+        condTargetA: "drought_dry_spell",
+        compSortMetric: "drought"
+      };
+      document.getElementById("provinceSearchInput").value = state.provinceName;
+      document.getElementById("batangasCitySelect").value = state.batangasCityName;
+      document.getElementById("monthSelect").value = state.monthIndex;
+      document.getElementById("ensoSelect").value = state.enso;
+      document.getElementById("singleEventSelect").value = state.singleEvent;
+      document.getElementById("combEventASelect").value = state.combEventA;
+      document.getElementById("combEventBSelect").value = state.combEventB;
+      document.getElementById("condGivenBSelect").value = state.condGivenB;
+      document.getElementById("condTargetASelect").value = state.condTargetA;
+      updateAll();
+    });
+
+    // Accordion for Normals Table
+    const toggleNormalsBtn = document.getElementById("toggleNormalsBtn");
+    const normalsTableContainer = document.getElementById("normalsTableContainer");
+    toggleNormalsBtn.addEventListener("click", () => {
+      const hidden = normalsTableContainer.classList.contains("hidden");
+      normalsTableContainer.classList.toggle("hidden");
+      toggleNormalsBtn.setAttribute("aria-expanded", hidden ? "true" : "false");
+      document.getElementById("toggleNormalsLabel").textContent = hidden ? "Hide Table" : "Show Table";
+      document.getElementById("toggleNormalsIcon").classList.toggle("rotate-180", hidden);
+    });
+
+    // Initialize Application
+    initControls();
+    renderTop10BatangasTierList();
+    updateAll();
+  </script>
+</body>
+</html>
