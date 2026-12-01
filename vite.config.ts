@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/Luzon-Climate-Weather-Probability-Analytics/',
     plugins: [
       react(),
       tailwindcss(),
